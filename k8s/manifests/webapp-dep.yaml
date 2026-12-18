@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: app
+  template:
+    metadata:
+      labels:
+        app: app
+    spec:
+      containers:
+      - name: app
+        image: 332428815411.dkr.ecr.eu-central-1.amazonaws.com/devsecops/webapp:latest
+
+        env:
+        - name: ConnectionStrings__DefaultConnection
+          valueFrom:
+          secretKeyRef:
+            name: db-secret
+            key: connectionString

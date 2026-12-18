@@ -1,0 +1,40 @@
+# Terraform (keep .terraform.lock.hcl under version control)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Packer
+packer_cache/
+*.pkrvars.hcl
+*.pkrvars.json
+
+# Ansible
+.ansible/
+*.retry
+.vault_pass
+.vault_password
+
+# Local credentials and environment
+.aws/
+.kube/
+kubeconfig
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.codex
+todo
+/todo

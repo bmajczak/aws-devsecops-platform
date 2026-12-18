@@ -1,0 +1,80 @@
+- name: Jenkins playbook
+  hosts: aws_ec2
+  become: true
+  vars:
+    ansible_connection: aws_ssm
+    ansible_aws_ssm_region: eu-central-1
+    ansible_aws_ssm_bucket_name: ssm-test-bucket-678
+    ansible_shell_executable: /bin/bash
+    ansible_remote_tmp: /tmp/.ansible/tmp
+  tasks:
+    - name: Install java
+      ansible.builtin.apt:
+        update_cache: true
+        name:
+          - fontconfig
+          - openjdk-21-jre
+        state: present
+    - name: Add jenkins key
+      ansible.builtin.apt_key:
+        url: https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
+        state: present
+    - name: Add jenkins repository
+      ansible.builtin.apt_repository:
+        repo: "deb https://pkg.jenkins.io/debian-stable binary/"
+        state: present
+    - name: Install jenkins
+      ansible.builtin.apt:
+        name:
+          - jenkins
+        state: present
+        update_cache: true
+    - name: Install packages required to build application
+      ansible.builtin.apt:
+        name:
+          - dotnet-sdk-8.0
+    - name: Add docker engine key
+      ansible.builtin.get_url:
+        url: "https://download.docker.com/linux/ubuntu/gpg"
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
+    - name: Add docker engine repo
+      ansible.builtin.apt_repository:
+        repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu jammy stable"
+        state: present
+    - name: Install docker engine
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        update_cache: true
+    - name: Add jenkins user to docker group
+      ansible.builtin.user:
+        name: jenkins
+        append: true
+        groups:
+          - docker
+    - name: Install k8s prerequisites
+      ansible.builtin.apt:
+        update_cache: true
+        name:
+          - apt-transport-https
+          - ca-certificates
+          - gpg
+    - name: Add k8s key
+      ansible.builtin.apt_key:
+        url: "https://pkgs.k8s.io/core:/stable:/v1.34/deb/Release.key"
+        state: present
+    - name: Add k8s repository
+      ansible.builtin.apt_repository:
+        repo: "deb https://pkgs.k8s.io/core:/stable:/v1.34/deb/ /"
+        state: present
+    - name: Install kubectl
+      ansible.builtin.apt:
+        name:
+          - kubectl
+        update_cache: true
+        state: present
