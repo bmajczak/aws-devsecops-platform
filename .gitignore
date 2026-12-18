@@ -37,4 +37,3 @@ kubeconfig
 *.key
 .codex
 todo
-/todo
