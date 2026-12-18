@@ -40,14 +40,14 @@ resource "aws_route_table" "main-table" {
 }
 
 locals {
-  selected_subnets = ["subnet1", "subnet2"]
+  public_subnets = ["subnet1", "subnet2"]
 }
 
 resource "aws_route_table_association" "table-association" {
   for_each = {
     for name, subnet in aws_subnet.main :
     name => subnet
-    if contains(local.selected_subnets, name)
+    if contains(local.public_subnets, name)
   }
   subnet_id      = each.value.id
   route_table_id = aws_route_table.main-table.id
@@ -82,11 +82,11 @@ resource "aws_route_table" "priv-table" {
 }
 
 resource "aws_route_table_association" "priv_association1" {
-  subnet_id      = values(aws_subnet.main)[2].id
+  subnet_id      = aws_subnet.main["subnet3"].id
   route_table_id = aws_route_table.priv-table.id
 }
 
 resource "aws_route_table_association" "priv_association2" {
-  subnet_id      = values(aws_subnet.main)[3].id
+  subnet_id      = aws_subnet.main["subnet4"].id
   route_table_id = aws_route_table.priv-table.id
 }

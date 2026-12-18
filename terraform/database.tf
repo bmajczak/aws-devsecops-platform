@@ -20,5 +20,5 @@ resource "aws_db_instance" "default" {
   storage_type            = "gp2"
   skip_final_snapshot     = true
   db_name                 = "webapp"
-  vpc_security_group_ids = [ aws_security_group.rds_sg.id ]
+  vpc_security_group_ids  = [aws_security_group.rds_sg.id]
 }

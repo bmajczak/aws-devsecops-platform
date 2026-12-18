@@ -40,6 +40,8 @@ resource "aws_eks_cluster" "eks_cluster" {
   # after EKS Cluster handling. Otherwise, EKS will not be able to
   # properly delete EKS managed EC2 infrastructure such as Security Groups.
   depends_on = [
+    aws_iam_role_policy_attachment.node_AmazonEKSWorkerNodeMinimalPolicy,
+    aws_iam_role_policy_attachment.node_AmazonEC2ContainerRegistryPullOnly,
     aws_iam_role_policy_attachment.cluster_AmazonEKSClusterPolicy,
     aws_iam_role_policy_attachment.cluster_AmazonEKSComputePolicy,
     aws_iam_role_policy_attachment.cluster_AmazonEKSBlockStoragePolicy,
@@ -126,7 +128,7 @@ resource "aws_eks_access_entry" "jenkins_entry" {
 resource "aws_eks_access_policy_association" "jenkins_entry_policy" {
   cluster_name  = aws_eks_cluster.eks_cluster.name
   policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSEditPolicy"
-  principal_arn = aws_iam_role.ssm_role.arn
+  principal_arn = aws_eks_access_entry.jenkins_entry.principal_arn
 
   access_scope {
     type = "cluster"
