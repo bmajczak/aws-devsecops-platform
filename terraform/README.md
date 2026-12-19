@@ -1,44 +1,55 @@
-# Terraform state
+# Terraform roots
 
-Run commands from this directory with Terraform >= 1.10 and < 2.0.
-Confirm the intended AWS identity and region (eu-central-1) first.
+Run the commands below from `terraform/` using Terraform >= 1.10 and < 2.0.
+Always select a root with `-chdir`. Confirm the AWS identity, region and workspace.
 
-## Bootstrap
+| Root | Purpose | Default workspace state |
+| --- | --- | --- |
+| bootstrap | State bucket | Local, keep a secure backup |
+| infra | AWS infrastructure including EKS | S3 `devsec/terraform.tfstate` |
+| kubernetes | Resources inside the existing EKS cluster | S3 `devsec/kubernetes/terraform.tfstate` |
 
-The bootstrap directory is an independent Terraform root with local state.
-Run `terraform -chdir=bootstrap init`, review the bootstrap plan and provision
-the bucket through your approved workflow. Keep its local state backed up
-securely outside Git. If the bucket exists, reconcile ownership and import
-existing resources before managing them. Do not reuse the Ansible bucket.
+## Existing deployment
 
-## Connect the workload
+Moving the AWS files into infra preserves all resource addresses. Use the
+original bucket and workspace. No state move is needed for an existing S3
+deployment. Leave legacy local state and backup files in the parent directory
+untouched. If local state is authoritative, reconcile it before proceeding.
 
-Pause other writers. Back up the local state and its backup separately.
-Check the target S3 key and version history, local state lineage, serial,
-resource addresses and actual AWS inventory. An empty local state alongside
-a populated backup requires investigation. Never blindly restore the backup
-or migrate empty state over an existing deployment.
-
-After bootstrap, read the bucket name and verify it matches the intended account.
+Set `TF_STATE_BUCKET` to the verified existing bucket. If bootstrap state is
+available locally, use `terraform -chdir=bootstrap output -raw bucket_name`
+to check its name. For a new environment provision bootstrap first.
 
 ```sh
-bucket=$(terraform -chdir=bootstrap output -raw bucket_name)
+terraform -chdir=infra init -backend-config="bucket=${TF_STATE_BUCKET:?Set the state bucket}"
+terraform -chdir=infra state list
 ```
 
-Choose exactly one path for the default workspace.
+Check the inventory before planning. Stop if an existing environment shows
+empty state. Protect all versions of the infrastructure state, which contains
+database credentials. Each root needs bucket listing, read/write access to its
+state key and read/write/delete access to its corresponding .tflock object.
 
-- For an existing authoritative S3 state or a confirmed fresh environment,
-  run `terraform init -reconfigure -backend-config="bucket=$bucket"`.
-- For a verified authoritative local state and an unused destination,
-  run `terraform init -migrate-state -backend-config="bucket=$bucket"`.
-  Review the migration prompt before accepting.
+## Kubernetes
 
-Verify `terraform state list` against the expected inventory before planning.
-The workload now includes RDS and Route 53. Check for existing unmanaged
-resources before creation. The database credentials are stored in state.
-Limit access to trusted operators and protect historical object versions.
+Provision infra first. Use AWS CLI and Terraform with the same AWS identity.
+It needs eks:DescribeCluster, network access to the EKS API and Kubernetes
+permissions to manage namespaces. Defaults are eks_cluster in eu-central-1.
+Override cluster_name and region together as needed. The provider obtains
+short-lived tokens using AWS CLI without reading the infrastructure state.
 
-The backend needs bucket listing and read/write access to
-`devsec/terraform.tfstate`, plus read/write/delete access to
-`devsec/terraform.tfstate.tflock`. See the
-[S3 backend documentation](https://developer.hashicorp.com/terraform/language/backend/s3).
+```sh
+terraform -chdir=kubernetes init -backend-config="bucket=${TF_STATE_BUCKET:?Set the state bucket}"
+terraform -chdir=kubernetes state list
+```
+
+If devsecops already exists and should be managed here, verify ownership
+and import it once before applying changes.
+
+```sh
+terraform -chdir=kubernetes import kubernetes_namespace_v1.devsecops devsecops
+```
+
+Review each root independently. For teardown, handle Kubernetes before infra
+while the API is reachable. Deleting a namespace deletes its contents,
+including workloads deployed outside Terraform.

@@ -96,6 +96,34 @@ build {
 
   provisioner "shell" {
     inline = [
+      "workdir=$(mktemp -d)",
+      "cd \"$workdir\"",
+      "archive=helm-v4.1.4-linux-amd64.tar.gz",
+      "curl -fsSLO https://get.helm.sh/$archive",
+      "echo \"70b2c30a19da4db264dfd68c8a3664e05093a361cefd89572ffb36f8abfa3d09  $archive\" | sha256sum -c -",
+      "tar -xzf \"$archive\" linux-amd64/helm",
+      "sudo install -m 0755 linux-amd64/helm /usr/local/bin/helm",
+      "sudo -Hu jenkins /usr/local/bin/helm version --short",
+      "cd / && rm -rf \"$workdir\""
+    ]
+  }
+
+  provisioner "shell" {
+    inline = [
+      "sudo install -m 0755 -d /etc/apt/keyrings",
+      "sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc",
+      "sudo chmod 0644 /etc/apt/keyrings/docker.asc",
+      "echo 'deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu jammy stable' | sudo tee /etc/apt/sources.list.d/docker.list",
+      "sudo apt-get update",
+      "sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin",
+      "sudo systemctl enable --now docker",
+      "sudo usermod -aG docker jenkins",
+      "sudo -Hu jenkins docker version"
+    ]
+  }
+
+  provisioner "shell" {
+    inline = [
       "sudo systemctl stop jenkins || true",
       "sudo rm -rf /tmp/jenkins_setup_scripts"
     ]

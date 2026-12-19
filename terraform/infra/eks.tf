@@ -134,3 +134,20 @@ resource "aws_eks_access_policy_association" "jenkins_entry_policy" {
     type = "cluster"
   }
 }
+
+resource "aws_eks_access_entry" "fedora_cli" {
+  cluster_name  = aws_eks_cluster.eks_cluster.name
+  principal_arn = "arn:aws:iam::332428815411:user/fedora_cli"
+  type          = "STANDARD"
+}
+
+# Full cluster administration, including creation of cluster-scoped namespaces.
+resource "aws_eks_access_policy_association" "fedora_cli_cluster_admin" {
+  cluster_name  = aws_eks_access_entry.fedora_cli.cluster_name
+  principal_arn = aws_eks_access_entry.fedora_cli.principal_arn
+  policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+
+  access_scope {
+    type = "cluster"
+  }
+}
