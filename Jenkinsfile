@@ -87,7 +87,7 @@ pipeline {
                       --namespace "$K8S_NAMESPACE" \
                       --set-string image.repository="$ECR_REGISTRY/$ECR_REPOSITORY" \
                       --set-string image.tag="$BUILD_NUMBER" \
-                      --wait --rollback-on-failure --timeout 120s
+                      --wait --rollback-on-failure --timeout 5m
                 '''
             }
         }
