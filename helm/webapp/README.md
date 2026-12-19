@@ -9,10 +9,9 @@ The checkout must contain both this chart and the application's Dockerfile
 at the build context root. The pipeline uses the Jenkins build number as
 the ECR image tag.
 
-Before the first deployment, provision the namespace and a Kubernetes
-Secret named `db-secret` with a non-empty `connectionString` key.
-The sample SecretProviderClass alone does not create that Secret.
-Keep credentials out of chart values.
+Before the first deployment, follow the [ESO setup](../../terraform/README.md#external-secrets)
+and wait for `db-secret` in the application namespace. Keep credentials out
+of chart values. The application reads `connectionString` at process startup.
 
 If Deployment `app` already exists outside Helm, review its selector,
 ownership and rendered diff before explicitly migrating it. The pipeline

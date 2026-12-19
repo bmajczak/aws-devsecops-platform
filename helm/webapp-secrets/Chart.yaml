@@ -1,0 +1,5 @@
+apiVersion: v2
+name: webapp-secrets
+description: Sync the webapp connection string using External Secrets Operator
+type: application
+version: 0.1.0

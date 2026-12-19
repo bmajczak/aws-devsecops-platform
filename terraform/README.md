@@ -7,7 +7,7 @@ Always select a root with `-chdir`. Confirm the AWS identity, region and workspa
 | --- | --- | --- |
 | bootstrap | State bucket | Local, keep a secure backup |
 | infra | AWS infrastructure including EKS | S3 `devsec/terraform.tfstate` |
-| kubernetes | Resources inside the existing EKS cluster | S3 `devsec/kubernetes/terraform.tfstate` |
+| kubernetes | Namespace, ESO, its IAM role and Pod Identity | S3 `devsec/kubernetes/terraform.tfstate` |
 
 ## Existing deployment
 
@@ -53,3 +53,34 @@ terraform -chdir=kubernetes import kubernetes_namespace_v1.devsecops devsecops
 Review each root independently. For teardown, handle Kubernetes before infra
 while the API is reachable. Deleting a namespace deletes its contents,
 including workloads deployed outside Terraform.
+
+## External Secrets
+
+The kubernetes root installs ESO and its CRDs, then the local webapp-secrets
+chart. It also owns the dedicated IAM role and EKS Pod Identity association
+so the controller starts after the association exists. EKS Auto Mode provides
+the Pod Identity agent. The controller runs as external-secrets/external-secrets
+and watches devsecops. Restrict who can create pods in the controller namespace.
+
+Use the existing backend and workspace. Run `terraform -chdir=kubernetes init`
+to install the Helm provider after the initial backend setup. Review the
+kubernetes plan before deployment. The caller needs IAM role management,
+iam:PassRole, EKS Pod Identity association permissions, secret metadata access
+and permission to install cluster-wide CRDs, webhooks and RBAC. Check for
+existing ESO installations and db-secret ownership before provisioning.
+
+Secrets Manager must contain devsecops/rds with the JSON field connectionString.
+Only metadata is read by Terraform. For a customer-managed KMS key, grant
+the controller role kms:Decrypt on that key and check its key policy.
+
+After provisioning, verify synchronization before starting Jenkins:
+
+```sh
+kubectl -n devsecops wait --for=condition=Ready secretstore/webapp-aws --timeout=180s
+kubectl -n devsecops wait --for=condition=Ready externalsecret/db-secret --timeout=180s
+kubectl -n devsecops get secret db-secret -o 'go-template={{if .data.connectionString}}present{{else}}missing{{end}}{{"\n"}}'
+```
+
+ESO refreshes hourly. After rotation, verify synchronization and restart
+the application pods through a controlled rollout to reload the environment.
+Deleting the ExternalSecret also removes its owned Kubernetes Secret.
