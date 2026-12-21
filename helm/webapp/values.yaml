@@ -1,4 +1,0 @@
-replicaCount: 2
-image:
-  repository: 332428815411.dkr.ecr.eu-central-1.amazonaws.com/devsecops/webapp
-  tag: ""
