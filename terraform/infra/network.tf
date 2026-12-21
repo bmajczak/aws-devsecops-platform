@@ -14,7 +14,8 @@ resource "aws_subnet" "main" {
   cidr_block        = each.value.cidr
   availability_zone = each.value.az
   tags = {
-    Name = each.key
+    Name                                                                                                      = each.key
+    (contains(local.public_subnets, each.key) ? "kubernetes.io/role/elb" : "kubernetes.io/role/internal-elb") = "1"
   }
 }
 

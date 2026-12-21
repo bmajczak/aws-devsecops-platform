@@ -84,3 +84,16 @@ kubectl -n devsecops get secret db-secret -o 'go-template={{if .data.connectionS
 ESO refreshes hourly. After rotation, verify synchronization and restart
 the application pods through a controlled rollout to reload the environment.
 Deleting the ExternalSecret also removes its owned Kubernetes Secret.
+
+## Public HTTP demo (EKS Auto Mode)
+
+The infra root tags public and private subnets for load balancer discovery.
+After EKS is active, the kubernetes root installs the webapp-public IngressClass
+and IngressClassParams scoped to devsecops. They require the EKS Auto Mode API.
+The class itself does not provision a load balancer.
+
+Deploy the updated WebApp release with PUBLIC_DEMO enabled only for anonymous
+test data. EKS will create a billable internet-facing ALB. Before removing
+the cluster, disable the demo in Jenkins or uninstall the application first.
+Wait for the ALB to disappear in AWS before destroying the Kubernetes and
+infrastructure roots. This avoids orphaning billable resources.
